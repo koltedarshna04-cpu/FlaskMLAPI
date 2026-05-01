@@ -1,23 +1,18 @@
-from flask import Flask, request, jsonify
-import joblib
+import pandas as pd
+import streamlit as st
+import plotly.express as px
 
-app = Flask(__name__)
+# Load your cleaned dataset from Downloads
+df = pd.read_csv("C:/Users/lenovo/Downloads/clean_amazon_orders.csv", parse_dates=["Date"])
 
-# Load your trained model (adjust filename if needed)
-model = joblib.load("model.pkl")
+# Create a monthly column
+df['OrderMonth'] = df['Date'].dt.to_period('M').dt.to_timestamp()
 
-@app.route("/")
-def home():
-    return "Flask ML API is running!"
+# KPIs
+st.metric("Total Sales", f"${df['Amount'].sum():,.2f}")
+st.metric("Avg Order Value", f"${df['Amount'].mean():,.2f}")
+st.metric("Orders Count", df['Order ID'].nunique())
 
-@app.route("/predict", methods=["POST"])
-def predict():
-    data = request.get_json()
-    print("Incoming data:", data)   # Debugging line
-    features = data["features"]
-    prediction = model.predict([features])
-    return jsonify({"prediction": prediction.tolist()})
-
-
-if __name__ == "__main__":
-    app.run(debug=True)
+# Monthly trend chart
+monthly = df.groupby('OrderMonth')['Amount'].sum().reset_index()
+st.plotly_chart(px.line(monthly, x='OrderMonth', y='Amount', title='Monthly Revenue Trend'))
